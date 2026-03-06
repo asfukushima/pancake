@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥞 PANCAKE PANIC! 🥞</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  :root {
+    --pink-deep: #e8609a;
+    --pink-mid: #f3a0c8;
+    --pink-light: #fde8f2;
+    --pink-pale: #fff0f7;
+    --cream: #fff8f0;
+    --butter: #ffeaa0;
+    --brown: #c4773c;
+    --brown-dark: #8b4a1e;
+    --white: #ffffff;
+    --dot-color: rgba(232,96,154,0.13);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; image-rendering: pixelated; }
+
+  body {
+    background: var(--pink-pale);
+    font-family: 'Press Start 2P', monospace;
+    min-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image: radial-gradient(var(--dot-color) 2px, transparent 2px);
+    background-size: 20px 20px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .corner-deco {
+    position: fixed;
+    font-size: 26px;
+    z-index: 1;
+    opacity: 0.5;
+    animation: float 3s ease-in-out infinite;
+  }
+  .corner-deco:nth-child(1) { top:10px; left:12px; animation-delay:0s; }
+  .corner-deco:nth-child(2) { top:10px; right:12px; animation-delay:0.7s; }
+  .corner-deco:nth-child(3) { bottom:10px; left:12px; animation-delay:1.4s; }
+  .corner-deco:nth-child(4) { bottom:10px; right:12px; animation-delay:2.1s; }
+
+  @keyframes float {
+    0%,100%{transform:translateY(0) rotate(0deg);}
+    50%{transform:translateY(-6px) rotate(8deg);}
+  }
+
+  .screen {
+    display: none;
+    position: relative;
+    z-index: 10;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 520px;
+    padding: 0 8px;
+  }
+  .screen.active { display: flex; }
+
+  .title-logo {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .title-logo .emo-title { font-size: 44px; line-height: 1; display: block; }
+  .title-logo h1 {
+    font-size: 20px;
+    color: var(--pink-deep);
+    text-shadow: 3px 3px 0 var(--white), 5px 5px 0 var(--pink-mid);
+    line-height: 1.5;
+  }
+  .title-logo .subtitle {
+    font-size: 7px;
+    color: var(--brown);
+    margin-top: 6px;
+    letter-spacing: 2px;
+  }
+
+  .panel {
+    background: var(--white);
+    border: 4px solid var(--pink-deep);
+    border-radius: 14px;
+    padding: 16px 20px;
+    box-shadow: 6px 6px 0 var(--pink-mid);
+    width: 100%;
+    max-width: 460px;
+    margin-bottom: 12px;
+  }
+
+  .panel h2 {
+    font-size: 9px;
+    color: var(--pink-deep);
+    text-align: center;
+    margin-bottom: 14px;
+    text-shadow: 2px 2px 0 var(--pink-light);
+  }
+
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .diff-btn {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 6.5px;
+    padding: 10px 4px;
+    border: 3px solid currentColor;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.1s, box-shadow 0.1s;
+    background: var(--white);
+    line-height: 1.7;
+  }
+  .diff-btn .diff-icon { font-size: 16px; display: block; margin-bottom: 4px; }
+  .diff-btn.easy { color: #5bbf6e; }
+  .diff-btn.medium { color: var(--pink-deep); }
+  .diff-btn.hard { color: #c0392b; }
+  .diff-btn.easy.selected  { background:#5bbf6e; color:#fff; box-shadow:3px 3px 0 #3a8f4f; }
+  .diff-btn.medium.selected{ background:var(--pink-deep); color:#fff; box-shadow:3px 3px 0 #a0346a; }
+  .diff-btn.hard.selected  { background:#c0392b; color:#fff; box-shadow:3px 3px 0 #7b1e14; }
+  .diff-btn:hover { transform:translate(-2px,-2px); }
+  .diff-btn:active { transform:translate(1px,1px); box-shadow:none !important; }
+
+  .pose-panel-inner {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  #webcam-container-title {
+    width: 110px; height: 82px;
+    background: var(--pink-light);
+    border: 3px solid var(--pink-mid);
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex; align-items:center; justify-content:center;
+    font-size:6.5px; color:var(--pink-deep); text-align:center; line-height:1.8;
+  }
+  #webcam-container-title canvas { width:100%; height:100%; object-fit:cover; }
+  .pose-info { flex: 1; }
+  .pose-info p { font-size: 6px; color: var(--brown-dark); line-height: 2.2; margin-bottom: 8px; }
+  .pose-label { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+  .pose-label .icon { font-size:13px; }
+  .pose-label .bar-wrap { flex:1; height:10px; background:var(--pink-light); border:2px solid var(--pink-mid); border-radius:4px; overflow:hidden; }
+  .pose-label .bar { height:100%; border-radius:3px; transition:width 0.1s; width:0%; }
+  .bar-l { background: var(--pink-deep); }
+  .bar-r { background: #5bbf6e; }
+  .pose-label .pct { font-size:5.5px; color:var(--brown-dark); width:26px; text-align:right; }
+
+  .btn-start {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    padding: 13px 28px;
+    background: var(--pink-deep);
+    color: var(--white);
+    border: 4px solid var(--brown-dark);
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 5px 5px 0 var(--brown-dark);
+    transition: transform 0.1s, box-shadow 0.1s;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+    letter-spacing: 1px;
+  }
+  .btn-start:hover { background:#d44f8a; transform:translate(-2px,-2px); box-shadow:7px 7px 0 var(--brown-dark); }
+  .btn-start:active { transform:translate(2px,2px); box-shadow:2px 2px 0 var(--brown-dark); }
+  .btn-start:disabled { background:var(--pink-mid); cursor:not-allowed; box-shadow:3px 3px 0 #ccc; opacity:0.7; }
+
+  .instructions {
+    font-size: 6px;
+    color: var(--brown);
+    text-align: center;
+    line-height: 2.4;
+    margin-top: 8px;
+  }
+
+  .ribbon {
+    font-size:5.5px; color:var(--pink-deep); letter-spacing:3px;
+    text-align:center; margin: 4px 0 10px;
+    opacity:0.6;
+  }
+
+  /* GAME SCREEN */
+  #game-screen { max-width: 500px; gap: 0; padding: 0; }
+
+  .progress-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px 5px;
+    background: #a0346a;
+    border-left: 4px solid var(--brown-dark);
+    border-right: 4px solid var(--brown-dark);
+    width: 100%;
+  }
+  .progress-left { flex:1; display:flex; flex-direction:column; gap:3px; }
+  .prog-label { font-size:6.5px; color:var(--butter); text-shadow:1px 1px 0 rgba(0,0,0,0.4); }
+  .prog-track {
+    height: 10px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 5px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+  .prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--butter) 0%, #f5c87a 100%);
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.3s ease;
+    position: relative;
+  }
+  .prog-fill::after {
+    content:'';
+    position:absolute; right:0; top:0; bottom:0; width:6px;
+    background: rgba(255,255,255,0.5);
+    border-radius:0 4px 4px 0;
+  }
+  .timer-box {
+    display:flex; flex-direction:column; align-items:center;
+    background: rgba(0,0,0,0.2);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 3px 10px;
+    min-width: 52px;
+  }
+  .timer-label { font-size:7px; color:var(--pink-mid); }
+  .timer-val {
+    font-size: 16px;
+    color: var(--butter);
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+    line-height: 1.2;
+  }
+  .timer-val.urgent { color: #ff6b6b; animation: timerPulse 0.5s ease-in-out infinite; }
+  @keyframes timerPulse {
+    0%,100%{ transform:scale(1); }
+    50%{ transform:scale(1.15); }
+  }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 12px;
+    background: var(--pink-deep);
+    border: 4px solid var(--brown-dark);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    width: 100%;
+  }
+  .hud-item { font-size: 7px; color: var(--white); text-shadow: 2px 2px 0 rgba(0,0,0,0.3); line-height: 1.9; }
+  .hud-item span { color: var(--butter); font-size: 9px; }
+
+  #canvas-wrapper {
+    position: relative;
+    border-left: 4px solid var(--brown-dark);
+    border-right: 4px solid var(--brown-dark);
+    background: var(--cream);
+    overflow: hidden;
+    line-height: 0;
+    width: 100%;
+  }
+  #gameCanvas { display: block; width: 100%; }
+
+  .pose-bar-strip {
+    background: var(--brown-dark);
+    border: 4px solid var(--brown-dark);
+    border-top: 2px solid #6b3a16;
+    border-radius: 0 0 12px 12px;
+    padding: 5px 10px 7px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+  }
+  #webcam-mini {
+    width: 58px; height: 44px;
+    border: 2px solid var(--pink-mid);
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #000;
+    display:flex;align-items:center;justify-content:center;
+    font-size:5px; color:var(--pink-mid); text-align:center; line-height:1.5;
+  }
+  #webcam-mini canvas { width:100%; height:100%; object-fit:cover; }
+  .mini-bars { flex:1; display:flex; flex-direction:column; gap:5px; }
+  .mini-bar-row { display:flex; align-items:center; gap:5px; }
+  .mini-bar-label { font-size:5px; color:var(--pink-mid); width:28px; }
+  .mini-bar-track { flex:1; height:8px; background:#5a2e10; border-radius:3px; overflow:hidden; }
+  .mini-bar-fill { height:100%; border-radius:3px; transition:width 0.1s; width:0%; }
+  .mini-bar-fill.left  { background: var(--pink-mid); }
+  .mini-bar-fill.right { background: var(--butter); }
+  .kb-hint { font-size:5px; color:rgba(243,160,200,0.6); text-align:right; line-height:2; }
+
+  /* GAME OVER SCREEN */
+  #gameover-screen .title-logo h1 { font-size: 16px; }
+  .score-display { font-size: 9px; color: var(--brown-dark); text-align: center; line-height: 2.2; }
+  .score-display .big-score {
+    font-size: 30px;
+    color: var(--pink-deep);
+    text-shadow: 3px 3px 0 var(--pink-mid);
+    display: block;
+    margin: 10px 0;
+  }
+  .score-rank { font-size:8px; color:var(--brown); text-align:center; margin-top:4px; line-height:2; }
+  .btn-row { display:flex; gap:12px; justify-content:center; margin-top:14px; }
+  .btn-secondary {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 7.5px;
+    padding: 10px 16px;
+    background: var(--white);
+    color: var(--brown-dark);
+    border: 3px solid var(--brown-dark);
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--brown-dark);
+    transition: transform 0.1s;
+  }
+  .btn-secondary:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--brown-dark); }
+
+  .loading-msg { font-size:6.5px; color:var(--brown); text-align:center; margin-top:8px; line-height:2; }
+</style>
+</head>
+<body>
+
+<span class="corner-deco">🌸</span>
+<span class="corner-deco">🌸</span>
+<span class="corner-deco">🌸</span>
+<span class="corner-deco">🌸</span>
+
+<!-- TITLE SCREEN -->
+<div class="screen active" id="title-screen">
+  <div class="title-logo">
+    <span class="emo-title">🥞🥞🥞</span>
+    <h1>PANCAKE<br>PANIC!</h1>
+    <p class="subtitle">★ CAFE DE CRÊPE ★</p>
+  </div>
+  <div class="ribbon">✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿</div>
+
+  <div class="panel">
+    <h2>☆ SELECT DIFFICULTY ☆</h2>
+    <div class="diff-grid">
+      <button class="diff-btn easy selected" onclick="selectDiff(this,'easy')">
+        <span class="diff-icon">🌸</span>EASY<br><span style="font-size:5px;opacity:0.7">SLOW+WIDE</span>
+      </button>
+      <button class="diff-btn medium" onclick="selectDiff(this,'medium')">
+        <span class="diff-icon">🍰</span>MEDIUM<br><span style="font-size:5px;opacity:0.7">NORMAL</span>
+      </button>
+      <button class="diff-btn hard" onclick="selectDiff(this,'hard')">
+        <span class="diff-icon">🔥</span>HARD<br><span style="font-size:5px;opacity:0.7">FAST+ZIGZAG</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📷 POSE CAMERA</h2>
+    <div class="pose-panel-inner">
+      <div id="webcam-container-title">CAMERA<br>LOADING...</div>
+      <div class="pose-info">
+        <p>LEFT HAND UP → PLATE LEFT<br>RIGHT HAND UP → PLATE RIGHT<br>OR USE ← → KEYS</p>
+        <div class="pose-label">
+          <span class="icon">⬅️</span>
+          <div class="bar-wrap"><div class="bar bar-l" id="lt"></div></div>
+          <span class="pct" id="lp">0%</span>
+        </div>
+        <div class="pose-label">
+          <span class="icon">➡️</span>
+          <div class="bar-wrap"><div class="bar bar-r" id="rt"></div></div>
+          <span class="pct" id="rp">0%</span>
+        </div>
+      </div>
+    </div>
+    <p class="loading-msg" id="cam-status">▶ INITIALIZING CAMERA...</p>
+  </div>
+
+  <button class="btn-start" id="start-btn" onclick="startGame()" disabled>▶ START GAME</button>
+  <p class="instructions">CATCH FALLING PANCAKES ON YOUR PLATE!<br>DON'T LET ANY HIT THE FLOOR ★<br>KEYBOARD: ← → ARROW KEYS</p>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="game-screen">
+  <div class="hud">
+    <div class="hud-item">CAUGHT<br><span id="hud-score">0</span></div>
+    <div class="hud-item" style="text-align:center;font-size:6px">🥞 PANCAKE PANIC 🥞<br><span id="hud-diff" style="font-size:5.5px">EASY</span></div>
+    <div class="hud-item" style="text-align:right">LIVES<br><span id="hud-lives">❤️❤️❤️</span></div>
+  </div>
+  <div class="progress-strip">
+    <div class="progress-left">
+      <span class="prog-label">🥞 <span id="prog-text">0/15</span></span>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+    <div class="timer-box">
+      <span class="timer-label">⏱</span>
+      <span class="timer-val" id="timer-val">60</span>
+    </div>
+  </div>
+  <div id="canvas-wrapper">
+    <canvas id="gameCanvas" width="480" height="370"></canvas>
+  </div>
+  <div class="pose-bar-strip">
+    <div id="webcam-mini">CAM<br>OFF</div>
+    <div class="mini-bars">
+      <div class="mini-bar-row">
+        <span class="mini-bar-label">⬅LEFT</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill left" id="ml"></div></div>
+      </div>
+      <div class="mini-bar-row">
+        <span class="mini-bar-label">RIGHT➡</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill right" id="mr"></div></div>
+      </div>
+    </div>
+    <div class="kb-hint">USE<br>← →<br>KEYS</div>
+  </div>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div class="screen" id="gameover-screen">
+  <div class="title-logo">
+    <span class="emo-title">😢</span>
+    <h1>GAME<br>OVER!</h1>
+  </div>
+  <div class="ribbon">✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿ ✿</div>
+  <div class="panel">
+    <div class="score-display">
+      PANCAKES STACKED
+      <span class="big-score" id="final-score">0</span>
+    </div>
+    <div class="score-rank" id="score-rank">KEEP PRACTICING! 🌸</div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="goToTitle()">↩ TITLE</button>
+    <button class="btn-start" onclick="startGame()">▶ RETRY</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
+<script>
+// ============================================================
+// POSE MODEL
+// ============================================================
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/6y70bsyzr/";
+let model, webcam, maxPredictions;
+let poseLeft = 0, poseRight = 0;
+let cameraReady = false;
+let webcamCanvas = null;
+
+async function initPose() {
+  try {
+    const modelURL = MODEL_URL + "model.json";
+    const metadataURL = MODEL_URL + "metadata.json";
+    model = await tmPose.load(modelURL, metadataURL);
+    maxPredictions = model.getTotalClasses();
+
+    webcam = new tmPose.Webcam(200, 200, true);
+    await webcam.setup();
+    await webcam.play();
+    webcamCanvas = webcam.canvas;
+
+    mountWebcam("webcam-container-title");
+
+    document.getElementById("cam-status").textContent = "✅ CAMERA READY! STRIKE A POSE!";
+    document.getElementById("start-btn").disabled = false;
+    cameraReady = true;
+
+    requestAnimationFrame(poseLoop);
+  } catch(e) {
+    console.warn("Camera init failed:", e);
+    document.getElementById("cam-status").textContent = "⚠ NO CAMERA — USE ← → ARROW KEYS";
+    document.getElementById("start-btn").disabled = false;
+  }
+}
+
+function mountWebcam(containerId) {
+  if (!webcamCanvas) return;
+  const c = document.getElementById(containerId);
+  if (!c) return;
+  c.innerHTML = "";
+  c.appendChild(webcamCanvas);
+}
+
+async function poseLoop() {
+  if (webcam) {
+    webcam.update();
+    if (model) {
+      try {
+        const { posenetOutput } = await model.estimatePose(webcamCanvas);
+        const preds = await model.predict(posenetOutput);
+        poseLeft  = preds[0]?.probability ?? 0;
+        poseRight = preds[1]?.probability ?? 0;
+        updatePoseBars();
+      } catch(e) {}
+    }
+  }
+  requestAnimationFrame(poseLoop);
+}
+
+function updatePoseBars() {
+  const l = Math.round(poseLeft*100), r = Math.round(poseRight*100);
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.style.width = v + "%"; };
+  const txt = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v + "%"; };
+  set("lt", l); set("rt", r); txt("lp", l); txt("rp", r);
+  set("ml", l); set("mr", r);
+}
+
+// ============================================================
+// DIFFICULTY
+// ============================================================
+const DIFFS = {
+  easy:   { plateSpeed:4.5, plateW:104, fallSpeed:2.2, spawnLo:2800, spawnHi:4200, wobble:false, accel:0.0003 },
+  medium: { plateSpeed:6,   plateW:80,  fallSpeed:3.8, spawnLo:2000, spawnHi:3200, wobble:false, accel:0.0005 },
+  hard:   { plateSpeed:8.5, plateW:62,  fallSpeed:6,   spawnLo:1400, spawnHi:2400, wobble:true,  accel:0.001  }
+};
+let selDiff = "easy";
+
+function selectDiff(btn, d) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selDiff = d;
+}
+
+// ============================================================
+// GAME
+// ============================================================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+
+let gameRunning = false;
+let score = 0, lives = 3, combo = 0;
+let plate = { x: W/2, y: H-52, w: 90 };
+let pancakes = [], stackedColors = [], particles = [], popups = [];
+let spawnTimer = 0, spawnLo, spawnHi;
+let diff;
+let animId, lastTime = 0;
+let shakeF = 0;
+let elapsed = 0;
+let goalPancakes = 15;
+let totalSpawned = 0;
+let gameTimeMs = 0;
+
+const keys = {};
+window.addEventListener("keydown", e => { keys[e.key] = true; });
+window.addEventListener("keyup",   e => { keys[e.key] = false; });
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goToTitle() {
+  gameRunning = false; cancelAnimationFrame(animId);
+  showScreen("title-screen");
+  if (webcamCanvas) mountWebcam("webcam-container-title");
+}
+
+function startGame() {
+  const d = DIFFS[selDiff];
+  diff = { ...d };
+  spawnLo = d.spawnLo; spawnHi = d.spawnHi;
+  plate.x = W/2; plate.w = d.plateW;
+  lives = 3; score = 0; combo = 0; elapsed = 0; totalSpawned = 0;
+  goalPancakes = GOALS[selDiff];
+  gameTimeMs = selDiff === 'easy' ? 60000 : selDiff === 'medium' ? 50000 : 40000;
+  pancakes = []; stackedColors = []; particles = []; popups = [];
+  spawnTimer = 800;
+
+  document.getElementById("hud-score").textContent = 0;
+  document.getElementById("hud-diff").textContent = selDiff.toUpperCase();
+  document.getElementById("prog-text").textContent = "0/" + goalPancakes;
+  document.getElementById("prog-fill").style.width = "0%";
+  const initSecs = selDiff === 'easy' ? 60 : selDiff === 'medium' ? 50 : 40;
+  document.getElementById("timer-val").textContent = initSecs;
+  document.getElementById("timer-val").className = "timer-val";
+  updateLives();
+
+  if (webcamCanvas) mountWebcam("webcam-mini");
+  else { const mc = document.getElementById("webcam-mini"); mc.textContent = ""; mc.style.fontSize="5px"; mc.style.color="#f3a0c8"; mc.innerHTML="CAM<br>OFF"; }
+
+  showScreen("game-screen");
+  gameRunning = true; lastTime = performance.now();
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
+function updateLives() {
+  document.getElementById("hud-lives").textContent =
+    "❤️".repeat(lives) + (lives < 3 ? "🖤".repeat(3-lives) : "");
+}
+
+// ============================================================
+// PANCAKE COLOR — single real golden-brown pancake colour
+// ============================================================
+const PANCAKE_COL = { top:"#f5c87a", mid:"#d4883a", edge:"#a85a1a" };
+const rpc = () => PANCAKE_COL;
+
+// Goal pancakes per difficulty
+const GOALS = { easy: 15, medium: 25, hard: 40 };
+
+// ============================================================
+// SPAWN
+// ============================================================
+function spawnPancake() {
+  const margin = 36;
+  const sx = margin + Math.random() * (W - margin*2);
+  const spd = diff.fallSpeed * (0.8 + Math.random()*0.4);
+  pancakes.push({
+    x: sx, y: -26, startX: sx,
+    speed: spd,
+    wobbleAmp: diff.wobble ? 30 + Math.random()*30 : 0,
+    wobbleFreq: 0.018 + Math.random()*0.02,
+    wobbleOff: Math.random()*Math.PI*2,
+    age: 0, col: rpc(), r: 26
+  });
+}
+
+// ============================================================
+// DRAW
+// ============================================================
+function drawBG() {
+  ctx.fillStyle = "#fff8f0";
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "rgba(232,96,154,0.06)";
+  for (let x=15;x<W;x+=28) for (let y=15;y<H;y+=28) {
+    ctx.beginPath(); ctx.arc(x,y,2.5,0,Math.PI*2); ctx.fill();
+  }
+  // counter
+  ctx.fillStyle = "#f5dde8";
+  ctx.fillRect(0,H-26,W,26);
+  ctx.fillStyle = "#e8609a";
+  ctx.fillRect(0,H-28,W,3);
+  // deco on counter
+  ctx.font="12px serif"; ctx.textAlign="center"; ctx.globalAlpha=0.2;
+  const ds=["🌸","✿","★","♥","☆"];
+  for(let i=0;i<9;i++) ctx.fillText(ds[i%ds.length], 28+i*54, H-8);
+  ctx.globalAlpha=1;
+}
+
+function drawPlate() {
+  const cx = plate.x, cy = plate.y, pw = plate.w;
+  // shadow
+  ctx.save(); ctx.globalAlpha=0.15; ctx.fillStyle="#a0507a";
+  ctx.beginPath(); ctx.ellipse(cx,cy+16,pw/2+10,10,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  // base
+  ctx.fillStyle="#fff"; ctx.strokeStyle="#e8609a"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.ellipse(cx,cy+10,pw/2+8,12,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle="#fde8f2"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(cx,cy+10,pw/2+3,8,0,0,Math.PI*2); ctx.stroke();
+  // top
+  ctx.fillStyle="#fff5fa"; ctx.strokeStyle="#f3a0c8"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(cx,cy,pw/2,10,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.font="9px serif"; ctx.textAlign="center"; ctx.globalAlpha=0.45;
+  ctx.fillStyle="#e8609a"; ctx.fillText("✿",cx,cy+3);
+  ctx.globalAlpha=1;
+  // stacked pancakes
+  let sy = cy - 5;
+  for (let i=0; i<stackedColors.length; i++) {
+    drawPancakeFlat(cx, sy, pw*0.8, stackedColors[i]);
+    sy -= 13;
+  }
+}
+
+function drawPancakeFlat(cx, cy, w, col) {
+  const r = w/2;
+  ctx.fillStyle = col.edge;
+  ctx.beginPath(); ctx.ellipse(cx,cy+5,r,6,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = col.mid;
+  ctx.beginPath(); ctx.ellipse(cx,cy,r,7,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = col.top;
+  ctx.beginPath(); ctx.ellipse(cx,cy-2,r*0.75,5,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.35)";
+  ctx.beginPath(); ctx.arc(cx-r*0.28,cy-3,2.5,0,Math.PI*2); ctx.fill();
+}
+
+function drawFalling(p) {
+  const {x,y,r,col} = p;
+  ctx.save(); ctx.globalAlpha=0.1; ctx.fillStyle="#000";
+  ctx.beginPath(); ctx.ellipse(x,y+r+3,r*0.75,5,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.fillStyle=col.edge;
+  ctx.beginPath(); ctx.ellipse(x,y+4,r,8,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=col.mid;
+  ctx.beginPath(); ctx.ellipse(x,y,r,9,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=col.top;
+  ctx.beginPath(); ctx.ellipse(x,y-2,r*0.74,6,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.4)";
+  ctx.beginPath(); ctx.arc(x-r*0.3,y-3,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+r*0.18,y-5,2,0,Math.PI*2); ctx.fill();
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.save(); ctx.globalAlpha=p.a; ctx.fillStyle=p.c;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); ctx.restore();
+  });
+}
+
+function drawPopups() {
+  popups.forEach(p => {
+    ctx.save(); ctx.globalAlpha=p.a;
+    ctx.font="bold 11px 'Press Start 2P', monospace";
+    ctx.textAlign="center"; ctx.strokeStyle="#8b4a1e"; ctx.lineWidth=3;
+    ctx.strokeText(p.txt,p.x,p.y); ctx.fillStyle="#ffeaa0"; ctx.fillText(p.txt,p.x,p.y);
+    ctx.restore();
+  });
+}
+
+function burst(x,y,ok) {
+  const cs = ok ? ["#f3a0c8","#e8609a","#ffeaa0","#fff","#c4773c"] : ["#aaa","#888","#ccc"];
+  for (let i=0;i<16;i++) {
+    const a = Math.random()*Math.PI*2, s = 2+Math.random()*5;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2.5,r:2+Math.random()*3.5,a:1,c:cs[Math.floor(Math.random()*cs.length)]});
+  }
+}
+
+// ============================================================
+// LOOP
+// ============================================================
+function loop(ts) {
+  const dt = Math.min(ts - lastTime, 50);
+  lastTime = ts;
+  if (!gameRunning) return;
+  elapsed += dt;
+
+  // Countdown timer
+  gameTimeMs -= dt;
+  if (gameTimeMs <= 0) { gameTimeMs = 0; endGame(); return; }
+  const secsLeft = Math.ceil(gameTimeMs / 1000);
+  const timerEl = document.getElementById("timer-val");
+  if (timerEl) {
+    timerEl.textContent = secsLeft;
+    timerEl.className = "timer-val" + (secsLeft <= 10 ? " urgent" : "");
+  }
+
+  // Progress bar
+  const pct = Math.min(100, Math.round((score / goalPancakes) * 100));
+  const fillEl = document.getElementById("prog-fill");
+  const textEl = document.getElementById("prog-text");
+  if (fillEl) fillEl.style.width = pct + "%";
+  if (textEl) textEl.textContent = score + "/" + goalPancakes;
+  // Win condition
+  if (score >= goalPancakes) { endGame(true); return; }
+
+  // Input
+  let dir = 0;
+  if (poseLeft  > 0.55 && poseLeft  > poseRight) dir = -1;
+  if (poseRight > 0.55 && poseRight > poseLeft)  dir =  1;
+  if (keys["ArrowLeft"]  || keys["a"] || keys["A"]) dir = -1;
+  if (keys["ArrowRight"] || keys["d"] || keys["D"]) dir =  1;
+
+  plate.x = Math.max(plate.w/2, Math.min(W-plate.w/2, plate.x + dir * diff.plateSpeed));
+
+  // Spawn
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnPancake();
+    spawnTimer = spawnLo + Math.random() * (spawnHi - spawnLo);
+    // Gradual acceleration
+    spawnLo = Math.max(600, spawnLo - 8);
+    spawnHi = Math.max(1000, spawnHi - 8);
+    diff.fallSpeed = Math.min(diff.fallSpeed + diff.accel * dt * 60, 14);
+  }
+
+  // Update pancakes
+  pancakes = pancakes.filter(p => {
+    p.age += dt;
+    p.y += p.speed * dt / 16;
+    if (p.wobbleAmp > 0) p.x = p.startX + Math.sin(p.age * p.wobbleFreq + p.wobbleOff) * p.wobbleAmp;
+
+    const ptop = plate.y - 8;
+    const pl = plate.x - plate.w/2, pr = plate.x + plate.w/2;
+
+    if (p.y + p.r >= ptop && p.y < ptop + 20 && p.x >= pl - 12 && p.x <= pr + 12) {
+      stackedColors.push(p.col); score++; combo++;
+      burst(p.x, ptop, true);
+      if (combo >= 3) popups.push({x:plate.x, y:plate.y-30-stackedColors.length*13, txt:`x${combo} COMBO!`, a:1, vy:-1.8, life:0});
+      document.getElementById("hud-score").textContent = score;
+      return false;
+    }
+
+    if (p.y > H + 30) {
+      combo = 0; lives--; shakeF = 18;
+      burst(p.x, H-30, false);
+      updateLives();
+      if (lives <= 0) { endGame(); return false; }
+      return false;
+    }
+    return true;
+  });
+
+  // Particles
+  particles = particles.filter(p => {
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.18; p.a-=0.032;
+    return p.a > 0;
+  });
+
+  // Popups
+  popups = popups.filter(p => {
+    p.y+=p.vy; p.life+=dt; p.a=Math.max(0,1-p.life/850);
+    return p.a>0;
+  });
+
+  // Draw
+  ctx.save();
+  if (shakeF > 0) {
+    const sh = shakeF > 10 ? 5 : 3;
+    ctx.translate((Math.random()-.5)*sh, (Math.random()-.5)*sh);
+    shakeF--;
+  }
+  drawBG();
+  drawPlate();
+  pancakes.forEach(drawFalling);
+  drawParticles();
+  drawPopups();
+  ctx.restore();
+
+  animId = requestAnimationFrame(loop);
+}
+
+function endGame(won) {
+  gameRunning = false; cancelAnimationFrame(animId);
+  document.getElementById("final-score").textContent = score;
+  const ranks=[
+    [0,"KEEP PRACTICING! 🌸"],
+    [5,"BEGINNER BAKER 🍳"],
+    [10,"CAFÉ HELPER ☕"],
+    [20,"PANCAKE CHEF 🥞"],
+    [35,"MASTER FLIPPER ✨"],
+    [50,"LEGENDARY BAKER 👑"],
+    [75,"CAFÉ CHAMPION 🏆"],
+  ];
+  let rank = ranks[0][1];
+  for (const [n,r] of ranks) if(score>=n) rank=r;
+  const emoEl = document.querySelector("#gameover-screen .emo-title");
+  const h1El  = document.querySelector("#gameover-screen h1");
+  if (won) {
+    if (emoEl) emoEl.textContent = "🎉";
+    if (h1El)  h1El.innerHTML = "YOU<br>WIN!";
+    rank = "ORDER COMPLETE! 🥞✨";
+  } else {
+    if (emoEl) emoEl.textContent = gameTimeMs <= 0 ? "⏰" : "😢";
+    if (h1El)  h1El.innerHTML = gameTimeMs <= 0 ? "TIME<br>UP!" : "GAME<br>OVER!";
+  }
+  document.getElementById("score-rank").textContent = rank;
+  showScreen("gameover-screen");
+}
+
+// ============================================================
+// INIT
+// ============================================================
+initPose();
+</script>
+</body>
+</html>
